@@ -5,7 +5,6 @@
 #include <stdint.h>
 
 //Change this value if you have different number of threads
-// Test
 #define THREADSIZE 3
 
 //Values for the semaphore
