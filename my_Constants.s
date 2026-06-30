@@ -1,9 +1,7 @@
-	AREA My_Constants, CODE, READONLY
-	THUMB
-		
-	;defining addresses here for practice
+    AREA My_Constants, CODE, READONLY
+    THUMB
 
-;general base addresses
+; General base addresses
 AHB_PORTB	EQU 0x40059000
 AHB_PORTA	EQU	0x40058000
 SYS_CONTROL	EQU 0x400FE000
@@ -13,12 +11,14 @@ TIMER16_4	EQU	0x40034000
 UART0		EQU	0x4000C000
 UART1		EQU	0x4000D000
 	
-;offsets
-	;RCGC Run-time offsets
+;Offsets
+
+; RCGC Run-time offsets
 RCGCGPIO	EQU	0x608
 RCGCTIMER	EQU 0x604
 RCGCUART	EQU	0x618
-	;GPIO offsets
+    
+; GPIO offsets
 GPIOHBCTL 	EQU 0x06C
 GPIOCTL		EQU	0x52C
 GPIODIR		EQU	0X400
@@ -27,19 +27,23 @@ GPIODR2R	EQU	0X500
 GPIOPUR		EQU	0X510
 GPIODEN		EQU	0X51C
 GPIOPCTL	EQU 0x52C
-GPIODATAPB5	EQU	0x080; 0x3FC
-	;SysTick offsets
+GPIODATAPB5	EQU	0x080;
+      
+; SysTick offsets
 STCTRL		EQU	0X010
 STRELOAD	EQU	0X014
 STCURRENT	EQU	0X018	
 SYSPRI3		EQU	0XD20
-	;System Clock offsets
+    
+; System Clock offsets
 RCC			EQU	0X060
-	;NVIC offsets
+    
+; NVIC offsets
 NVIC_ENn	EQU	0x100
 NVIC_DISn	EQU	0x180
 NVIC_PRIn	EQU	0x440
-	;Timer offsets
+
+; Timer offsets
 GPTMCTL		EQU	0x00C
 GPTMCFG		EQU	0x000
 GPTMTAMR	EQU	0x004
@@ -56,7 +60,8 @@ GPTMTBV		EQU	0x054
 GPTMTAR		EQU 0x048
 GPTMTBR		EQU	0x04C
 GPTMMIS		EQU	0x020
-	;UART offsets
+
+; UART offsets
 UARTCC		EQU	0xFC8
 UARTCTL		EQU	0x030
 UARTIBRD	EQU	0x024
@@ -71,19 +76,25 @@ UARTMIS		EQU	0x040
 UARTICR		EQU	0x044
 UARTDR		EQU	0x000
 
-;Other values
-	;Systick speed
-	;x = (time here)*(basec clock here). Can only hold 24 bits
-	;Microseconds (1)
+
+; OS constants
+
+; Systick speed
+; Determine time with the following:
+; x = (time here)*(basec clock here). Can only hold 24 bits
+; Milliseconds (1)
 ONE_MS		EQU	0x003E7F
 TEN_MS		EQU	0x0270FF
 HUN_MS		EQU 0x1869FF
-	;Microseconds (1)
+
+; Microseconds (1)
 ONE_US		EQU	0x00000F
 TEN_US		EQU 0x000063
 HUN_US		EQU 0x0003E7
 	
 ;FIFO constants
+    ; PPJRTOS-7
+    ; Determine why ALIGN directive was being used here.
 	;ALIGN 2
 SIZE		EQU 16
 SUCCESS		EQU 1
