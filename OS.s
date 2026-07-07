@@ -4,58 +4,61 @@
 	;Includes definitions required for OS_InitContextSwitcher
 	INCLUDE my_Constants.s
 		
-	IMPORT tcbsArray ;import array
-	IMPORT RunThread ;import pointer
+    ; Import the thread control block array and pointer to running thread
+	IMPORT tcbsArray
+	IMPORT RunThread
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;;;; 				Initialization functions 		   ;;;;;;;;;;;;;;;;;;
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-;This function sets up the systemclock with PIOSC 16MHz
-;Change this if you wish to use a different clock, with divisor, etc
+; This function sets up the systemclock with PIOSC 16MHz
 OS_InitClock	PROC
 		EXPORT OS_InitClock
 
-	;Save context
+    ; AAPCS standard
+	; Save context of caller
 	PUSH {r4, LR}
 	
+    ; Load the SYS_CONTROL RCC register value
 	LDR r0, =SYS_CONTROL
 	LDR r1,[r0, #RCC]
 	
-	;Set OSCRC. Select PIOSC
-	;AND r1, r1, #(3<<4) ;clear bits 5 and 4. Change to BIC
+	; Set OSCRC. Select PIOSC 16MHz as System clock
 	BFC r1, #4, #2
-	ORR r1, r1, #(1<<4) ;OSCRC to set PIOSC as System clock
+	ORR r1, r1, #(1<<4)
 	
-	;Set BYPASS. 
-	;AND r1, r1, #(0<<11) ;clear bit 11
+	; Set BYPASS to set system clock to OSC
 	BFC r1, #11, #1
-	ORR r1, r1, #(1<<11) ;BYPASS to set system clock to OSC
+	ORR r1, r1, #(1<<11)
 	
-	;Set USESYSDIV. Selects no division
-	;AND r1, r1, #(0<<22) ;clear it 22
+	; Set USESYSDIV. Selects no division for system clock
 	BFC r1, #22, #1
-	ORR r1, r1, #(0<<22) ;No division for system clock. This line is for clarity
+	ORR r1, r1, #(0<<22)
 	
+    ; Set changes to RCC register
 	STR r1,[r0, #RCC]
 	
-	;restore context
+	; Restore context of caller
 	POP {r4, LR}
 	BX LR
 	
 	ENDP
 
-;This function initiates the stack by subtracting sp by the total number 
-;of words needed to fill in all registers. The stack location for PC is
-;stored with the threads task location. xPSR not needed.
-;r0 = numThreads (THREADSIZE)
+; PPJRTOS-12, PPJRTOS-13, PPJRTOS-16 - input variable numThreads implies variable number of threads/tasks
+; This function initiates the stack by subtracting sp by the total number 
+; of words needed for all registers. The stack location for PC is stored 
+; with the threads task location. xPSR not needed.
+; Input Parameters:
+; r0 = numThreads (THREADSIZE)
 OS_InitStack	PROC
 		EXPORT OS_InitStack
 			
-		;Save context
+		; Save context of caller
 		PUSH {r4, LR}
 		
-		LDR r1,=tcbsArray ;Loading the task from the tcbsArray
+        ;Loading the task from the tcbsArray
+		LDR r1,=tcbsArray
 		
 		MOV r4, #0
 loop	CMP r0, r4
@@ -73,93 +76,93 @@ endloop	POP {r4, PC}
 
 		ENDP 
 
-;This function initiates SysTick, the mechanism used to perform the context switch.
-;PIOSC (16MHz) is setup by default in OS_InitClock. This function is setup to use 1ms
-;by default. If you wish to use 10ms, 100ms, or 1,10,100us with PIOSC, use the correct
-;value from my_Constants.s for STRELOAD.
+; PPJRTOS-13, PPJRTOS-14 - this can take GCD of all tasks
+; This function initiates SysTick, the mechanism used to perform the context switch.
+; PIOSC (16MHz) is setup by default in OS_InitClock. This function is setup to use 1ms
+; by default. If you wish to use 10ms, 100ms, or 1,10,100us with PIOSC, use the correct
+; value from my_Constants.s for STRELOAD.
 OS_InitContextSwitcher PROC
 		EXPORT OS_InitContextSwitcher
 
-			;Push LR onto stack first
+    ; Push LR onto stack first
 	PUSH {r4, LR}
 	
-	;RCC used to etsablish base clock
-	
-	;Clear ENABLE bit. STCTRL
+	; RCC used to etsablish base clock
+	; Clear ENABLE bit to disable SysTick. STCTRL
 	LDR r0, =SYS_PERIPH
 	LDR r1, [r0,#STCTRL]
 	AND r1, r1, #0	;Clear bit 0
 	STR r1, [r0, #STCTRL]
 	
-	;Set reload value. STRELOAD
-	;Set the period of the SysTick interrupt here with predefined values in my_Constants.s, under Systick speed
+	; Set reload value. STRELOAD
+	; Set the period of the SysTick interrupt here with predefined values in my_Constants.s, under Systick speed
 	LDR r0, =SYS_PERIPH
 	LDR r1, [r0,#STRELOAD]
 	MOV r2, #ONE_MS
 	ORR r1, r1, r2
 	STR r1, [r0,#STRELOAD]
 	
-	;Clear timer and interrupt flag. STCURRENT
+	; Clear timer and interrupt flag. STCURRENT
 	LDR r0, =SYS_PERIPH
 	LDR r1, [r0,#STCURRENT]
 	ORR r1, r1, #1 ;Write any value to reset
 	STR r1, [r0,#STCURRENT]
-	;LDR r1, [r0,#STCURRENT]
 	
 
-	;Set CLK_SRC bit to use the system clock (look at InitClock). STCTRL
+	; Set CLK_SRC bit to use the system clock. STCTRL
 	LDR r0, =SYS_PERIPH
 	LDR r1, [r0,#STCTRL]
 	BFC r1, #2, #1
-	ORR r1, r1, #(1<<2) ;bit 2
+	ORR r1, r1, #(1<<2)
 	STR r1, [r0,#STCTRL]
 	
-	;Set INTEN bit to enable interrupts. STCTRL
+	; Set INTEN bit to enable interrupts. STCTRL
 	LDR r0, =SYS_PERIPH
 	LDR r1, [r0,#STCTRL]
-	ORR r1, r1, #(1<<1) ;bit 1
+	ORR r1, r1, #(1<<1)
 	STR r1, [r0,#STCTRL]
 	
-	;Set TICK priority field. SYSPRI3
+	; Set SysTick priority TICK field to highest priority. SYSPRI3
 	LDR r0, =SYS_PERIPH
 	LDR r1, [r0,#SYSPRI3]
 	ORR r1, r1, #(1<<29) ;priority 1. TICK begins at bit 29
 	STR r1, [r0,#SYSPRI3]
 	
-	;Set ENABLE bit to turn SysTick on again. STCTRL
+	; Set ENABLE bit to reenable SysTick. STCTRL
 	LDR r0, =SYS_PERIPH
 	LDR r1, [r0,#STCTRL]
-	ORR r1, r1, #1 ;bit 0
+	ORR r1, r1, #1
 	STR r1, [r0,#STCTRL]
 	
 	
-	;Restore context
+	; Restore context of caller
 	POP {r4, LR}
 	BX LR
 	
 	ENDP
 				
-;This function starts the RTOS by loading the context of the first
-;thread
+; This function starts the RTOS by loading the context of the first
+; thread
 OS_Launch PROC
 		EXPORT OS_Launch
 
-	;Get SP to the first tcb and load into SP register
+	; Get SP to the first tcb and load into SP register
 	LDR r0, =RunThread
 	LDR r1, [r0]
 	LDR sp, [r1]
 	
-	;Pop the context
+    ; PPJRTOS-9 - stack needs to be redesigned, and this needs to be addressed
+	; Pop the context
 	POP {r4-r11}
 	POP {r0-r3}
 	POP {r12}
 	POP {r14}
 	POP {r15}
 	
-	;Ignore xPSR (r"16", right after PC r15)
+	; Ignore xPSR (r"16", right after PC r15)
 	ADD sp, sp, #4
 	
-	;Reenable interrupts
+	; Reenable interrupts
 	BL OS_EnableInterrupts 
 	
 	BX LR
@@ -170,8 +173,11 @@ OS_Launch PROC
 ;;;;;; 				Synch functions					   ;;;;;;;;;;;;;;;;;;
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-;This function is used to disable interrupts. Use it for large critical sections without
-;a shared resource
+; PPJRTOS-6 - User applications should not have to deal with PRIMASK
+; This function is used to disable interrupts. Use it for large critical sections without
+; a shared resource
+; Return value:
+; ro = PRIMASK
 OS_DisableInterrupts	PROC
 		EXPORT OS_DisableInterrupts
 			
@@ -188,8 +194,11 @@ OS_DisableInterrupts	PROC
 	
 	ENDP
 	
-;This function is used to enable interrupts after disabling them. Use this when you use 
-;OS_DisableInterrupts
+; PPJRTOS-6 - User applications should not have to deal with PRIMASK
+; This function is used to enable interrupts after disabling them. Use this when you use 
+; OS_DisableInterrupts
+; Input Parameters:
+; ro = PRIMASK
 OS_EnableInterrupts	PROC
 		EXPORT OS_EnableInterrupts
 
@@ -205,10 +214,12 @@ OS_EnableInterrupts	PROC
 	BX LR
 	
 	ENDP
-		
-;This function is used to disable interrupts. Use this for critical sections that
-;share resources. Start of Critical Section
-;r0 (return value) = PRIMASK (reenables interrupts later)
+	
+; PPJRTOS-6 - User applications should not have to deal with PRIMASK	
+; This function is used to disable interrupts. Use this for critical sections that
+; share resources. Start of Critical Section
+; Return Value:
+; r0 = PRIMASK (reenables interrupts later)
 OS_CriticalSectionS	PROC
 		EXPORT OS_CriticalSectionS
 			
@@ -226,9 +237,11 @@ OS_CriticalSectionS	PROC
 	
 	ENDP
 		
-;This function is used to enable interrpts. Use it after using OS_CriticalSection
-;End of critical section
-;r0 (input) = PRIMASK value from OS_CriticalSectionS
+; PPJRTOS-6 - User applications should not have to deal with PRIMASK
+; This function is used to enable interrpts. Use it after using OS_CriticalSection
+; End of critical section
+; Input Parameters:
+; r0 = PRIMASK value from OS_CriticalSectionS
 OS_CriticalSectionE	PROC
 		EXPORT OS_CriticalSectionE
 		

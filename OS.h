@@ -36,6 +36,7 @@ extern void OS_InitContextSwitcher(void);
 // Launches the OS
 extern void OS_Launch(void);
 
+// PPJRTOS-6 - These are set as void, but return the PRIMASK. Users should not have to deal with PRIMASKS
 // Consider hiding these, as these are low level, internal OS functions that should not 
 // be accessed by the application
 extern void OS_DisableInterrupts(void);
